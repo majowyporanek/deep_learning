@@ -67,12 +67,12 @@ class BasicBlock(nn.Module):
 
     def forward(self, x):
         out = F.relu(self.bn1(self.conv1(x)))  # conv -> BN -> ReLU
-        out = self.bn2(self.conv2(out))        # conv -> BN  (ReLU comes AFTER the add)
+        out = self.bn2(self.conv2(out))  # conv -> BN  (ReLU comes AFTER the add)
 
         if self.mode == "residual":
-            out = out + self.shortcut(x)       # the highway: F(x) + x
+            out = out + self.shortcut(x)  # the highway: F(x) + x
 
-        return F.relu(out)                     # final ReLU, on the summed signal
+        return F.relu(out)  # final ReLU, on the summed signal
 
 
 class ResNetCIFAR(nn.Module):
@@ -97,7 +97,7 @@ class ResNetCIFAR(nn.Module):
         self.stage3 = self._make_stage(64, n, stride=2, mode=mode)  # 64ch, 8x8
 
         # Head: average each 8x8 map to one number, then classify.
-        self.pool = nn.AdaptiveAvgPool2d(1)   # -> [B, 64, 1, 1]
+        self.pool = nn.AdaptiveAvgPool2d(1)  # -> [B, 64, 1, 1]
         self.fc = nn.Linear(64, num_classes)  # -> [B, 10] logits
 
         self._init_weights()  # He init for every conv (paper Section 3.4)
@@ -119,16 +119,16 @@ class ResNetCIFAR(nn.Module):
                 nn.init.kaiming_normal_(m.weight, mode="fan_out", nonlinearity="relu")
             elif isinstance(m, nn.BatchNorm2d):
                 nn.init.constant_(m.weight, 1)  # gamma = 1
-                nn.init.constant_(m.bias, 0)    # beta  = 0
+                nn.init.constant_(m.bias, 0)  # beta  = 0
 
     def forward(self, x):
         x = F.relu(self.bn1(self.conv1(x)))  # [B, 16, 32, 32]
-        x = self.stage1(x)                   # [B, 16, 32, 32]
-        x = self.stage2(x)                   # [B, 32, 16, 16]
-        x = self.stage3(x)                   # [B, 64, 8, 8]
-        x = self.pool(x)                     # [B, 64, 1, 1]
-        x = torch.flatten(x, 1)              # [B, 64]
-        return self.fc(x)                    # [B, 10]  (raw logits)
+        x = self.stage1(x)  # [B, 16, 32, 32]
+        x = self.stage2(x)  # [B, 32, 16, 16]
+        x = self.stage3(x)  # [B, 64, 8, 8]
+        x = self.pool(x)  # [B, 64, 1, 1]
+        x = torch.flatten(x, 1)  # [B, 64]
+        return self.fc(x)  # [B, 10]  (raw logits)
 
 
 def resnet56(mode="residual", num_classes=10):
@@ -145,7 +145,9 @@ if __name__ == "__main__":
         out = net(dummy)
         n_params = sum(p.numel() for p in net.parameters())
         n_conv = sum(1 for m in net.modules() if isinstance(m, nn.Conv2d))
-        print(f"{mode:8s} -> output {tuple(out.shape)} | "
-              f"params {n_params:,} | conv layers {n_conv}")
+        print(
+            f"{mode:8s} -> output {tuple(out.shape)} | "
+            f"params {n_params:,} | conv layers {n_conv}"
+        )
     assert out.shape == (4, 10)
     print("OK: forward pass produces [4, 10] logits.")
